@@ -68,6 +68,18 @@ canvas#pv{display:block;margin:8px auto 0;max-width:100%;max-height:42vh;border-
   <p class="note">Paste a YouTube link to create a shareable playback link and plan your in/out points. A timestamp link does not download or trim the video.</p>
   <label for="ytUrl">YouTube video URL</label>
   <input id="ytUrl" class="text-input" type="url" inputmode="url" autocomplete="url" placeholder="https://www.youtube.com/watch?v=..." aria-describedby="ytStatus">
+<section class="panel" id="maglevHandoff" style="margin-top:16px">
+  <h2>DOWNLOAD WITH MAGLEV</h2>
+  <p>Send your YouTube link to Maglev, download the video on your phone, then return here and import the MP4.</p>
+  <button type="button" id="openMaglevBtn">OPEN IN MAGLEV</button>
+  <p id="maglevStatus" role="status" aria-live="polite"></p>
+  <ol>
+    <li>Tap the button and choose Maglev in Android's share menu.</li>
+    <li>Choose your video quality and download it in Maglev.</li>
+    <li>Return here and use the existing local video picker to select the downloaded MP4.</li>
+  </ol>
+</section>
+
   <p id="ytStatus" class="note" role="status">Paste a YouTube video link to get started.</p>
   <div class="time-grid">
     <div>
@@ -393,5 +405,37 @@ $('save').onclick=()=>{
 
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
+
+<script>
+(() => {
+  const button = document.getElementById('openMaglevBtn');
+  const status = document.getElementById('maglevStatus');
+  if (!button || !status) return;
+  button.addEventListener('click', async () => {
+    const fields = Array.from(document.querySelectorAll('input,textarea'));
+    const field = fields.find(el => /^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test((el.value || '').trim()));
+    const url = field ? field.value.trim() : '';
+    if (!url) {
+      status.textContent = 'Paste a YouTube URL into the YouTube link field first.';
+      return;
+    }
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Open video in Maglev', text: 'Download this video with Maglev:', url });
+        status.textContent = 'Share menu opened. Choose Maglev, download the MP4, then return here and select it in the local video picker.';
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        status.textContent = 'YouTube link copied. Open Maglev and paste the link there, then return and import the MP4.';
+      } else {
+        status.textContent = 'Copy this YouTube link and paste it into Maglev: ' + url;
+      }
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      status.textContent = 'The share menu could not open. Copy the YouTube link and paste it into Maglev.';
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
