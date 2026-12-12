@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>TJR Clip Studio v2</title>
+<title>TJR Clip Studio v3</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111827">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -107,7 +107,16 @@ canvas#pv{display:block;margin:8px auto 0;max-width:100%;max-height:42vh;border-
     <p id="ytPreviewStatus" class="note" role="status">Load a recognized YouTube link to preview it here.</p>
   </div>
   <div class="divider-line"></div>
-  <div class="section-kicker">02 · LOCAL VIDEO EDITOR</div>
+  <div class="section-kicker">02 · IMPORT AN AUTHORIZED MP4</div>
+  <p class="note">Paste a direct MP4 download link from a source you are authorized to use. This must be a media-file URL, not a YouTube watch-page link. The file is loaded into this editor on your device.</p>
+  <label for="mp4Url">Direct MP4 URL</label>
+  <input id="mp4Url" class="text-input" type="url" inputmode="url" placeholder="https://example.com/your-authorized-video.mp4">
+  <div class="row">
+    <button id="importMp4" class="main">Download & load MP4</button>
+  </div>
+  <p id="mp4Status" class="note" role="status">Ready for a direct MP4 link. The host must allow browser access (CORS).</p>
+  <div class="divider-line"></div>
+  <div class="section-kicker">03 · LOCAL VIDEO EDITOR</div>
   <p class="note">To create an actual clip, choose a video file that you are authorized to edit. It stays on your device while this editor processes it.</p>
 </section>
 
@@ -250,8 +259,8 @@ function sync(from){
   $('len').textContent=(b-a).toFixed(1)+'s';
 }
 
-$('file').onchange=e=>{
-  const f=e.target.files[0]; if(!f)return;
+function loadVideoFile(f){
+  if(!f)return;
   v.src=URL.createObjectURL(f);
   v.onloadedmetadata=()=>{
     dur=v.duration;
@@ -259,7 +268,39 @@ $('file').onchange=e=>{
     sync();
     $('pick').classList.add('hide');
     $('editor').classList.remove('hide');
+    $('msg').textContent='Loaded: '+(f.name||'authorized video')+'. Clip length: '+dur.toFixed(1)+'s.';
   };
+  v.onerror=()=>{$('mp4Status').textContent='The video could not be opened by this browser.'};
+}
+$('file').onchange=e=>loadVideoFile(e.target.files[0]);
+
+$('importMp4').onclick=async()=>{
+  const raw=$('mp4Url').value.trim();
+  if(!raw){$('mp4Status').textContent='Paste a direct MP4 file URL first.';return}
+  let u;
+  try{u=new URL(raw)}catch{$('mp4Status').textContent='That URL is not valid.';return}
+  if(u.protocol!=='https:'&&u.protocol!=='http:'){$('mp4Status').textContent='Use an HTTP or HTTPS media URL.';return}
+  if(/(^|\.)youtube\.com$|(^|\.)youtu\.be$/i.test(u.hostname)){
+    $('mp4Status').textContent='This field needs a direct MP4 file URL, not a YouTube watch link.';
+    return;
+  }
+  const btn=$('importMp4');
+  btn.disabled=true;
+  $('mp4Status').textContent='Downloading the authorized MP4 into this device…';
+  try{
+    const response=await fetch(u.toString());
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const type=(response.headers.get('content-type')||'').toLowerCase();
+    const fileBlob=await response.blob();
+    if(type.includes('text/html')||(!type.includes('video/')&&!/\.mp4($|\?)/i.test(u.pathname+u.search))){
+      throw new Error('The link did not return a recognizable video file.');
+    }
+    const file=new File([fileBlob], 'authorized-video.mp4', {type:fileBlob.type||'video/mp4'});
+    loadVideoFile(file);
+    $('mp4Status').textContent='MP4 downloaded and loaded. You can now set timestamps and edit it below.';
+  }catch(err){
+    $('mp4Status').textContent='Could not fetch this link ('+err.message+'). The host may block browser access (CORS), or the URL may not be a direct MP4 download link.';
+  }finally{btn.disabled=false}
 };
 
 S.oninput=()=>{sync('s');v.currentTime=+S.value};
