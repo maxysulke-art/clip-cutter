@@ -1,7 +1,7 @@
 {
   "name": "TJR Clip Studio",
   "short_name": "TJR Studio",
-  "description": "Preview YouTube segments and import authorized MP4 files for on-device editing.",
+  "description": "Share YouTube links to Maglev, then import downloaded MP4 files for on-device editing.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
