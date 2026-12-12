@@ -1,7 +1,7 @@
 {
   "name": "TJR Clip Studio",
   "short_name": "TJR Studio",
-  "description": "Plan YouTube timestamps and edit authorized video clips locally on your device.",
+  "description": "Preview YouTube segments and edit authorized local video clips on your device.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
